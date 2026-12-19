@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, ServerOff } from 'lucide-react';
 import { AchievementsTab } from '../admin/AchievementsTab';
 import { AdminAuth } from '../admin/AdminAuth';
 import { AdminLayout, type AdminTabId } from '../admin/AdminLayout';
@@ -15,6 +17,7 @@ import type { AdminOverviewResponse, AuthStatusResponse, OwnerInfo } from '../ty
 
 export function AdminPage() {
   const [authStatus, setAuthStatus] = useState<AuthStatusResponse | null>(null);
+  const [backendOffline, setBackendOffline] = useState(false);
   const [overview, setOverview] = useState<AdminOverviewResponse | null>(null);
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
   const [toast, setToast] = useState<{ msg: string; isError: boolean } | null>(null);
@@ -53,6 +56,7 @@ export function AdminPage() {
         }
       })
       .catch(() => {
+        setBackendOffline(true);
         setAuthStatus({ hasOwner: true, authenticated: false, owner: null });
       })
       .finally(() => setLoading(false));
@@ -77,6 +81,57 @@ export function AdminPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#090909] font-mono text-[11px] uppercase tracking-[0.3em] text-[#C9A45C]">
         Verifying Session...
+      </div>
+    );
+  }
+
+  if (backendOffline) {
+    return (
+      <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#090909] px-6 py-16 text-center text-[#F5F0E8]">
+        <div className="ambient-spotlight pointer-events-none absolute inset-0" aria-hidden="true" />
+        <div className="luxury-card relative z-10 max-w-lg space-y-5 p-9 sm:p-11">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border border-[#C9A45C]/40 bg-[#C9A45C]/5 text-[#C9A45C]">
+            <ServerOff className="h-6 w-6 stroke-[1.5]" />
+          </div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-[#C9A45C]">
+            Backend Required
+          </p>
+          <h1 className="font-serif text-3xl font-light text-[#F5F0E8]">
+            Owner Backend Not Connected
+          </h1>
+          <p className="text-xs leading-relaxed text-[#929292]">
+            This host is currently serving only the static frontend, so owner sign-in, setup tokens,
+            password resets, and uploads cannot run here.
+          </p>
+          <div className="border border-[#C9A45C]/25 bg-[#090909]/70 p-4 text-left text-xs leading-relaxed text-[#E8D9B5]/90 space-y-2">
+            <p>
+              <strong className="text-[#C9A45C]">Localhost:</strong> Open{' '}
+              <code className="font-mono">http://localhost:3001/admin</code> to complete setup or
+              sign in.
+            </p>
+            <p>
+              <strong className="text-[#C9A45C]">Online Hosting:</strong> Deploy this repo as a
+              Node.js web service (e.g. Render using <code className="font-mono">render.yaml</code>)
+              so <code className="font-mono">/api/*</code> is active.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-2 border border-[#F5F0E8]/15 px-4 py-2.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#E8D9B5] hover:border-[#C9A45C]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Portfolio
+            </Link>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="bg-[#C9A45C] px-5 py-2.5 font-mono text-[10px] font-medium uppercase tracking-[0.2em] text-[#090909] hover:bg-[#E8D9B5]"
+            >
+              Retry Connection
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
