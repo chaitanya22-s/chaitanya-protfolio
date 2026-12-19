@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import type { SectionVisibility } from '../types';
@@ -17,19 +17,29 @@ export function Navbar({ visibility }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeId, setActiveId] = useState('home');
 
-  const items: NavItem[] = [
-    { id: 'home', label: 'Home' },
-    visibility.about ? { id: 'about', label: 'About' } : null,
-    visibility.skills ? { id: 'skills', label: 'Skills' } : null,
-    visibility.education ? { id: 'education', label: 'Education' } : null,
-    visibility.projects ? { id: 'projects', label: 'Projects' } : null,
-    visibility.achievements ? { id: 'achievements', label: 'Achievements' } : null,
-    visibility.contact ? { id: 'contact', label: 'Contact' } : null,
-  ].filter(Boolean) as NavItem[];
+  const items = useMemo<NavItem[]>(
+    () =>
+      [
+        { id: 'home', label: 'Home' },
+        visibility.about ? { id: 'about', label: 'About' } : null,
+        visibility.skills ? { id: 'skills', label: 'Skills' } : null,
+        visibility.education ? { id: 'education', label: 'Education' } : null,
+        visibility.projects ? { id: 'projects', label: 'Projects' } : null,
+        visibility.achievements ? { id: 'achievements', label: 'Achievements' } : null,
+        visibility.contact ? { id: 'contact', label: 'Contact' } : null,
+      ].filter(Boolean) as NavItem[],
+    [visibility]
+  );
 
   useEffect(() => {
     const onScroll = () => {
       setScrolled(window.scrollY > 40);
+      const nearBottom =
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 48;
+      if (nearBottom && items.length > 0) {
+        setActiveId(items[items.length - 1].id);
+        return;
+      }
       const scrollPos = window.scrollY + window.innerHeight * 0.3;
       let current = 'home';
       for (const item of items) {
@@ -44,7 +54,7 @@ export function Navbar({ visibility }: NavbarProps) {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [visibility]);
+  }, [items]);
 
   useEffect(() => {
     if (mobileOpen) {

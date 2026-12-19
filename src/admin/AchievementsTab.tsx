@@ -26,6 +26,7 @@ export function AchievementsTab({ achievements, onUpdated, notify }: Achievement
   const [verificationUrl, setVerificationUrl] = useState('');
   const [allowDownload, setAllowDownload] = useState(false);
   const [isPublished, setIsPublished] = useState(true);
+  const [sortOrder, setSortOrder] = useState(0);
   const [certFileId, setCertFileId] = useState<string | null>(null);
   const [certLabel, setCertLabel] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -41,6 +42,7 @@ export function AchievementsTab({ achievements, onUpdated, notify }: Achievement
     setVerificationUrl('');
     setAllowDownload(false);
     setIsPublished(true);
+    setSortOrder(0);
     setCertFileId(null);
     setCertLabel(null);
   };
@@ -55,6 +57,7 @@ export function AchievementsTab({ achievements, onUpdated, notify }: Achievement
     setVerificationUrl(a.verificationUrl);
     setAllowDownload(a.allowDownload);
     setIsPublished(Boolean(a.isPublished));
+    setSortOrder(a.sortOrder);
     setCertFileId(a.certificateFileId || null);
     setCertLabel(
       a.certificateName
@@ -83,15 +86,15 @@ export function AchievementsTab({ achievements, onUpdated, notify }: Achievement
     setSaving(true);
     try {
       const payload = {
-        title,
-        description,
-        achievementDate,
-        organization,
+        title: title.trim(),
+        description: description.trim(),
+        achievementDate: achievementDate.trim(),
+        organization: organization.trim(),
         category,
         certificateFileId: certFileId,
         allowDownload,
-        verificationUrl,
-        sortOrder: 0,
+        verificationUrl: verificationUrl.trim(),
+        sortOrder: Number(sortOrder) || 0,
         isPublished,
       };
       if (editingId) {
@@ -242,6 +245,15 @@ export function AchievementsTab({ achievements, onUpdated, notify }: Achievement
               <input type="checkbox" checked={isPublished} onChange={(e) => setIsPublished(e.target.checked)} className="accent-[#C9A45C]" />
               Publish on live site
             </label>
+            <input
+              type="number"
+              min={0}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(Number(e.target.value))}
+              className="luxury-input w-24 py-1.5 text-xs"
+              aria-label="Sort order"
+              placeholder="Order"
+            />
           </div>
           <button
             type="submit"

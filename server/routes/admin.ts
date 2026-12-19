@@ -445,6 +445,7 @@ adminRouter.post('/skills', (req, res) => {
 });
 
 adminRouter.put('/skills/:id', (req, res) => {
+  const id = String(req.params.id ?? '');
   const parsed = skillSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid skill.' });
@@ -456,7 +457,7 @@ adminRouter.put('/skills/:id', (req, res) => {
       `UPDATE skills SET name = ?, category = ?, description = ?, sort_order = ?, is_published = ?, updated_at = ?
        WHERE id = ?`
     )
-    .run(d.name, d.category, d.description, d.sortOrder, d.isPublished ? 1 : 0, new Date().toISOString(), req.params.id);
+    .run(d.name, d.category, d.description, d.sortOrder, d.isPublished ? 1 : 0, new Date().toISOString(), id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'Skill not found.' });
     return;
@@ -465,7 +466,8 @@ adminRouter.put('/skills/:id', (req, res) => {
 });
 
 adminRouter.delete('/skills/:id', (req, res) => {
-  const result = db.prepare(`DELETE FROM skills WHERE id = ?`).run(req.params.id);
+  const id = String(req.params.id ?? '');
+  const result = db.prepare(`DELETE FROM skills WHERE id = ?`).run(id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'Skill not found.' });
     return;
@@ -504,6 +506,7 @@ adminRouter.post('/education', (req, res) => {
 });
 
 adminRouter.put('/education/:id', (req, res) => {
+  const id = String(req.params.id ?? '');
   const parsed = educationSchema.safeParse(req.body);
   if (!parsed.success) {
     res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid education entry.' });
@@ -528,7 +531,7 @@ adminRouter.put('/education/:id', (req, res) => {
       d.sortOrder,
       d.isPublished ? 1 : 0,
       new Date().toISOString(),
-      req.params.id
+      id
     );
   if (result.changes === 0) {
     res.status(404).json({ error: 'Education entry not found.' });
@@ -538,7 +541,8 @@ adminRouter.put('/education/:id', (req, res) => {
 });
 
 adminRouter.delete('/education/:id', (req, res) => {
-  const result = db.prepare(`DELETE FROM education WHERE id = ?`).run(req.params.id);
+  const id = String(req.params.id ?? '');
+  const result = db.prepare(`DELETE FROM education WHERE id = ?`).run(id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'Education entry not found.' });
     return;
@@ -796,10 +800,11 @@ adminRouter.delete('/achievements/:id', (req, res) => {
 
 // ─── Messages Inbox ─────────────────────────────────────────────────────────
 adminRouter.patch('/messages/:id/read', (req, res) => {
+  const id = String(req.params.id ?? '');
   const isRead = req.body?.isRead ? 1 : 0;
   const result = db
     .prepare(`UPDATE contact_messages SET is_read = ? WHERE id = ?`)
-    .run(isRead, req.params.id);
+    .run(isRead, id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'Message not found.' });
     return;
@@ -808,7 +813,8 @@ adminRouter.patch('/messages/:id/read', (req, res) => {
 });
 
 adminRouter.delete('/messages/:id', (req, res) => {
-  const result = db.prepare(`DELETE FROM contact_messages WHERE id = ?`).run(req.params.id);
+  const id = String(req.params.id ?? '');
+  const result = db.prepare(`DELETE FROM contact_messages WHERE id = ?`).run(id);
   if (result.changes === 0) {
     res.status(404).json({ error: 'Message not found.' });
     return;

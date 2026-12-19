@@ -73,15 +73,15 @@ export function ProjectsTab({ projects, onUpdated, notify }: ProjectsTabProps) {
     setSaving(true);
     try {
       const payload = {
-        title,
-        description,
+        title: title.trim(),
+        description: description.trim(),
         techStack: techInput
           .split(',')
           .map((t) => t.trim())
           .filter(Boolean),
         imageFileId,
-        githubUrl,
-        liveUrl,
+        githubUrl: githubUrl.trim(),
+        liveUrl: liveUrl.trim(),
         status,
         sortOrder: Number(sortOrder) || 0,
         isPublished,

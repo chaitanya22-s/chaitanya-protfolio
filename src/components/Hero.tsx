@@ -24,7 +24,7 @@ export function Hero({ profile }: HeroProps) {
     <section
       id="home"
       ref={sectionRef}
-      className="relative flex min-h-screen w-full flex-col justify-between overflow-hidden bg-[#090909] px-6 pb-10 pt-28 sm:px-10 md:pb-12 lg:px-14"
+      className="relative flex min-h-[100svh] w-full flex-col justify-between overflow-hidden bg-[#090909] px-6 pb-10 pt-28 sm:px-10 md:pb-12 lg:px-14"
     >
       {/* Subtle radial spotlight behind the centerpiece */}
       <div
@@ -64,7 +64,7 @@ export function Hero({ profile }: HeroProps) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-[46%] z-0 flex -translate-y-1/2 select-none justify-center"
         >
-          <span className="text-gold-outline whitespace-nowrap font-serif text-[clamp(4.4rem,16.5vw,16.5rem)] font-light leading-[0.82] tracking-[0.06em] opacity-85 translate-y-[10%] translate-x-[0.8%]">
+          <span className="text-gold-outline whitespace-nowrap font-serif text-[clamp(3.3rem,15.5vw,16.5rem)] font-light leading-[0.82] tracking-[0.06em] opacity-85 translate-y-[10%] translate-x-[0.8%]">
             {profile.heroHeadline}
           </span>
         </motion.div>
@@ -77,7 +77,7 @@ export function Hero({ profile }: HeroProps) {
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 top-[42%] z-[5] flex -translate-y-1/2 select-none justify-center"
         >
-          <span className="whitespace-nowrap font-serif text-[clamp(4.4rem,16.5vw,16.5rem)] font-light leading-[0.82] text-[#E8D9B5]/90">
+          <span className="whitespace-nowrap font-serif text-[clamp(3.3rem,15.5vw,16.5rem)] font-light leading-[0.82] text-[#E8D9B5]/90">
             {profile.heroHeadline}
           </span>
         </motion.div>

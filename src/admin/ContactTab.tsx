@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Save } from 'lucide-react';
 import { api } from '../lib/api';
 import type { ProfileData, SectionVisibility } from '../types';
@@ -21,18 +21,29 @@ export function ContactTab({ profile, onUpdated, notify }: ContactTabProps) {
   const [savingContact, setSavingContact] = useState(false);
   const [savingVis, setSavingVis] = useState(false);
 
+  useEffect(() => {
+    setContactEmail(profile.contactEmail);
+    setContactPhone(profile.contactPhone);
+    setWhatsappNumber(profile.whatsappNumber || '');
+    setLocationFull(profile.locationFull);
+    setLocationShort(profile.locationShort);
+    setLinkedinUrl(profile.linkedinUrl);
+    setGithubUrl(profile.githubUrl);
+    setVisibility(profile.sectionVisibility);
+  }, [profile]);
+
   const saveContact = async (e: FormEvent) => {
     e.preventDefault();
     setSavingContact(true);
     try {
       await api.put('/api/admin/contact-settings', {
-        contactEmail,
-        contactPhone,
-        whatsappNumber,
-        locationFull,
-        locationShort,
-        linkedinUrl,
-        githubUrl,
+        contactEmail: contactEmail.trim(),
+        contactPhone: contactPhone.trim(),
+        whatsappNumber: whatsappNumber.trim(),
+        locationFull: locationFull.trim(),
+        locationShort: locationShort.trim(),
+        linkedinUrl: linkedinUrl.trim(),
+        githubUrl: githubUrl.trim(),
       });
       await onUpdated();
       notify('Contact information & social links updated.');

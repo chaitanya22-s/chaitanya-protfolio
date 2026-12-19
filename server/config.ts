@@ -31,7 +31,8 @@ loadEnvFile(path.join(ROOT_DIR, '.env.local'));
 
 export const NODE_ENV = process.env.NODE_ENV ?? 'development';
 export const IS_PROD = NODE_ENV === 'production';
-export const PORT = Number(process.env.PORT ?? 3001);
+const parsedPort = Number(process.env.PORT ?? 3001);
+export const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 3001;
 export const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 
 export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(ROOT_DIR, 'server', 'data'));

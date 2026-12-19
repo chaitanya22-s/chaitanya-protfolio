@@ -69,8 +69,8 @@ export function SecurityTab({ notify }: { notify: (msg: string, isError?: boolea
       setSessions(sessRes.sessions);
       setTwoFa(twoFaRes);
       setAuditLogs(logsRes.logs);
-    } catch {
-      // Ignore transient load error
+    } catch (err) {
+      notify(err instanceof Error ? err.message : 'Unable to refresh security details.', true);
     }
   };
 

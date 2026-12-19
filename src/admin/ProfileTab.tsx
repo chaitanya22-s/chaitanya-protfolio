@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Camera, Plus, Save, Trash2 } from 'lucide-react';
 import { api } from '../lib/api';
 import type { AboutFact, ProfileData, UploadedFileResponse } from '../types';
@@ -25,6 +25,21 @@ export function ProfileTab({ profile, onUpdated, notify }: ProfileTabProps) {
   const [facts, setFacts] = useState<AboutFact[]>(profile.aboutFacts);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+
+  useEffect(() => {
+    setHeroLabel(profile.heroLabel);
+    setHeroHeadline(profile.heroHeadline);
+    setOwnerName(profile.ownerName);
+    setFullName(profile.fullName);
+    setSupportingText(profile.supportingText);
+    setTagline(profile.tagline);
+    setLocationShort(profile.locationShort);
+    setLocationFull(profile.locationFull);
+    setAboutEyebrow(profile.aboutEyebrow);
+    setAboutTitle(profile.aboutTitle);
+    setParagraphs(profile.aboutParagraphs);
+    setFacts(profile.aboutFacts);
+  }, [profile]);
 
   const handlePortraitUpload = async (file: File) => {
     setUploading(true);

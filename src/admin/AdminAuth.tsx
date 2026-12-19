@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import { api } from '../lib/api';
 import type { OwnerInfo } from '../types';
 
@@ -19,6 +19,7 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [requiresTwoFactor, setRequiresTwoFactor] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [resetToken, setResetToken] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -41,9 +42,9 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
     try {
       if (mode === 'setup') {
         const res = await api.post<{ owner: OwnerInfo }>('/api/auth/setup', {
-          setupToken,
-          email,
-          displayName,
+          setupToken: setupToken.trim(),
+          email: email.trim(),
+          displayName: displayName.trim(),
           password,
         });
         onAuthenticated(res.owner);
@@ -51,7 +52,7 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
         const res = await api.post<{ owner?: OwnerInfo; requiresTwoFactor?: boolean }>(
           '/api/auth/login',
           {
-            email,
+            email: email.trim(),
             password,
             totpCode: requiresTwoFactor ? totpCode.trim() : '',
           }
@@ -66,13 +67,13 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
         }
       } else if (mode === 'forgot') {
         const res = await api.post<{ ok: boolean; message: string }>('/api/auth/forgot-password', {
-          email,
+          email: email.trim(),
         });
         setNotice(res.message);
         setMode('reset');
       } else if (mode === 'reset') {
         const res = await api.post<{ ok: boolean; message: string }>('/api/auth/reset-password', {
-          token: resetToken,
+          token: resetToken.trim(),
           newPassword,
         });
         setNotice(res.message);
@@ -193,20 +194,30 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
                 <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-[#929292]">
                   Password
                 </label>
-                <input
-                  type="password"
-                  required
-                  autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'setup' ? 'Min 10 chars, letters + numbers' : '••••••••••'}
-                  className="luxury-input"
-                />
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    autoComplete={mode === 'setup' ? 'new-password' : 'current-password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === 'setup' ? 'Min 10 chars, letters + numbers' : '••••••••••'}
+                    className="luxury-input pr-11"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#929292] hover:text-[#E8D9B5]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </div>
             )}
 
             {mode === 'login' && requiresTwoFactor && (
-              <div>
+              <div className="space-y-2">
                 <label className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.22em] text-[#C9A45C]">
                   2FA Authenticator or Recovery Code
                 </label>
@@ -220,6 +231,17 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
                   placeholder="123456 or XXXXX-XXXXX"
                   className="luxury-input font-mono text-center text-base tracking-[0.2em]"
                 />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRequiresTwoFactor(false);
+                    setTotpCode('');
+                    setNotice(null);
+                  }}
+                  className="text-[11px] text-[#929292] hover:text-[#E8D9B5]"
+                >
+                  ← Change email or password
+                </button>
               </div>
             )}
 
