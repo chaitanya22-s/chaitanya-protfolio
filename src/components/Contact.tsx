@@ -88,7 +88,14 @@ export function Contact({ profile }: { profile: ProfileData }) {
       setWebsite('');
       formStartedAt.current = Date.now();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to send message right now.');
+      const msg = err instanceof Error ? err.message : 'Unable to send message right now.';
+      if (msg.includes('(404)')) {
+        setError(
+          `The backend contact API is not deployed on this host yet. Please reach out directly via email (${profile.contactEmail}) or WhatsApp.`
+        );
+      } else {
+        setError(msg);
+      }
     } finally {
       setSubmitting(false);
     }
