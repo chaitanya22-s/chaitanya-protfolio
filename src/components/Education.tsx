@@ -56,6 +56,11 @@ export function Education({ education }: { education: EducationItem[] }) {
           />
 
           <div className="space-y-10">
+            {education.length === 0 && (
+              <div className="luxury-card p-10 text-sm font-light text-[#929292]">
+                No education entries published yet. Add entries from the Owner Dashboard (/admin → Education).
+              </div>
+            )}
             {education.map((edu, idx) => (
               <motion.article
                 key={edu.id}

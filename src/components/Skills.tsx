@@ -89,10 +89,15 @@ export function Skills({ skills }: { skills: SkillItem[] }) {
         </motion.div>
 
         {/* Luxury Editorial Skill Cards — Strictly NO fake percentages */}
-        <motion.div
-          layout
-          className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-        >
+        {filtered.length === 0 ? (
+          <div className="mt-14 border border-[#C9A45C]/20 bg-[#121110]/70 px-8 py-16 text-center text-sm font-light text-[#929292]">
+            No skills published yet. Add skills from the Owner Dashboard (/admin → Skills).
+          </div>
+        ) : (
+          <motion.div
+            layout
+            className="mt-14 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+          >
           <AnimatePresence mode="popLayout">
             {filtered.map((skill, idx) => {
               const MetaIcon = categoryMeta[skill.category]?.icon ?? Code2;
@@ -147,7 +152,8 @@ export function Skills({ skills }: { skills: SkillItem[] }) {
               );
             })}
           </AnimatePresence>
-        </motion.div>
+          </motion.div>
+        )}
       </div>
     </section>
   );

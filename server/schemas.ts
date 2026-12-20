@@ -111,7 +111,7 @@ export const contactSettingsSchema = z.object({
     .max(24)
     .transform((v) => v.replace(/[^\d]/g, ''))
     .refine((v) => v === '' || (v.length >= 10 && v.length <= 15), {
-      message: 'WhatsApp number must be 10–15 digits including country code (e.g. 919440666983)',
+      message: 'WhatsApp number must be 10–15 digits including country code (e.g. 919876543210)',
     }),
   locationFull: z.string().trim().min(2).max(160),
   locationShort: z.string().trim().min(2).max(120),

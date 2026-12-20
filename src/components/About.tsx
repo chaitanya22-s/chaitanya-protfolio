@@ -39,28 +39,40 @@ export function About({ profile }: { profile: ProfileData }) {
             className="lg:col-span-7"
           >
             <h2 className="font-serif text-[clamp(2.4rem,4.4vw,3.9rem)] font-light leading-[1.12] tracking-[0.02em] text-[#F5F0E8]">
-              {profile.aboutTitle}
+              {profile.aboutTitle || 'About'}
             </h2>
 
-            <div className="mt-8 space-y-6 text-[15px] font-light leading-[1.85] text-[#C8C2B8] sm:text-base">
-              {profile.aboutParagraphs.map((para, idx) => (
-                <p key={idx}>{para}</p>
-              ))}
-            </div>
+            {profile.aboutParagraphs.length > 0 ? (
+              <div className="mt-8 space-y-6 text-[15px] font-light leading-[1.85] text-[#C8C2B8] sm:text-base">
+                {profile.aboutParagraphs.map((para, idx) => (
+                  <p key={idx}>{para}</p>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-8 text-sm font-light italic text-[#929292]">
+                Add your introduction from the Owner Dashboard (/admin → Identity &amp; Portrait).
+              </p>
+            )}
 
-            <div className="mt-10 flex items-center gap-5 border-t border-[#F5F0E8]/10 pt-8">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C9A45C]/40 font-serif text-lg tracking-wider text-[#E8D9B5]">
-                SC
+            {(profile.fullName || profile.locationFull) && (
+              <div className="mt-10 flex items-center gap-5 border-t border-[#F5F0E8]/10 pt-8">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#C9A45C]/40 font-serif text-lg tracking-wider text-[#E8D9B5]">
+                  SC
+                </div>
+                <div>
+                  {profile.fullName && (
+                    <p className="font-serif text-xl tracking-[0.04em] text-[#E8D9B5]">
+                      {profile.fullName}
+                    </p>
+                  )}
+                  {profile.locationFull && (
+                    <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[#929292]">
+                      {profile.locationFull}
+                    </p>
+                  )}
+                </div>
               </div>
-              <div>
-                <p className="font-serif text-xl tracking-[0.04em] text-[#E8D9B5]">
-                  {profile.fullName}
-                </p>
-                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.22em] text-[#929292]">
-                  {profile.locationFull}
-                </p>
-              </div>
-            </div>
+            )}
           </motion.div>
 
           {/* Right Column: Verified Academic & Personal Dossier */}

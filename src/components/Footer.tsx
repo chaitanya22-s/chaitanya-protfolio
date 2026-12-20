@@ -11,13 +11,15 @@ export function Footer({ profile }: { profile: ProfileData }) {
             SC<span className="text-[#C9A45C]">.</span>
           </span>
           <p className="text-xs text-[#929292]">
-            &copy; {new Date().getFullYear()} {profile.fullName}.
+            &copy; {new Date().getFullYear()} {profile.fullName || 'Personal Portfolio'}.
           </p>
         </div>
 
-        <p className="font-serif text-sm italic tracking-[0.04em] text-[#C9A45C]/80">
-          {profile.tagline}
-        </p>
+        {profile.tagline && (
+          <p className="font-serif text-sm italic tracking-[0.04em] text-[#C9A45C]/80">
+            {profile.tagline}
+          </p>
+        )}
 
         <Link
           to="/admin"

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { db } from './db.js';
+import { getSupabaseAdmin } from './supabase.js';
 
 // ─── Base32 Helpers (RFC 4648, no padding) for TOTP ─────────────────────────
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -77,7 +77,7 @@ export function verifyTotpCode(secretBase32: string, code: string, window = 1): 
 }
 
 export function buildOtpAuthUri(email: string, secretBase32: string): string {
-  const issuer = 'SaiChaitanyaPortfolio';
+  const issuer = 'PortfolioOwner';
   const label = encodeURIComponent(`${issuer}:${email}`);
   const params = new URLSearchParams({
     secret: secretBase32,
@@ -108,7 +108,7 @@ export function hashRecoveryCode(code: string): string {
     .digest('hex');
 }
 
-// ─── Security Audit Log ─────────────────────────────────────────────────────
+// ─── Security Audit Log (Supabase PostgreSQL, non-blocking) ─────────────────
 export type AuditSeverity = 'info' | 'warning' | 'critical';
 
 export function logSecurityEvent(params: {
@@ -117,31 +117,26 @@ export function logSecurityEvent(params: {
   actorEmail?: string;
   req?: Request;
   details?: string;
-}) {
-  try {
-    const ip = params.req ? String(params.req.ip || params.req.socket.remoteAddress || '').slice(0, 80) : '';
-    const ua = params.req ? String(params.req.headers['user-agent'] || '').slice(0, 200) : '';
-    db.prepare(
-      `INSERT INTO security_audit_logs (event_type, severity, actor_email, ip_address, user_agent, details, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(
-      params.eventType.slice(0, 80),
-      params.severity ?? 'info',
-      (params.actorEmail ?? '').slice(0, 200),
-      ip,
-      ua,
-      (params.details ?? '').slice(0, 500),
-      new Date().toISOString()
-    );
-    // Keep audit table bounded to latest 1000 records
-    db.prepare(
-      `DELETE FROM security_audit_logs WHERE id NOT IN (
-         SELECT id FROM security_audit_logs ORDER BY id DESC LIMIT 1000
-       )`
-    ).run();
-  } catch {
+}): void {
+  const client = getSupabaseAdmin();
+  if (!client) return;
+
+  const ip = params.req ? String(params.req.ip || params.req.socket.remoteAddress || '').slice(0, 80) : '';
+  const ua = params.req ? String(params.req.headers['user-agent'] || '').slice(0, 200) : '';
+
+  void Promise.resolve(
+    client.from('security_audit_logs').insert({
+      event_type: params.eventType.slice(0, 80),
+      severity: params.severity ?? 'info',
+      actor_email: (params.actorEmail ?? '').slice(0, 200),
+      ip_address: ip,
+      user_agent: ua,
+      details: (params.details ?? '').slice(0, 500),
+      created_at: new Date().toISOString(),
+    })
+  ).catch(() => {
     // Never break request lifecycle because of audit logging
-  }
+  });
 }
 
 // ─── Prototype Pollution Guard ──────────────────────────────────────────────

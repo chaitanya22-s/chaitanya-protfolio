@@ -2,10 +2,20 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   SUPABASE_PUBLISHABLE_KEY,
   SUPABASE_SECRET_KEY,
+  SUPABASE_STORAGE_BUCKET,
   SUPABASE_URL,
 } from './config.js';
 
+export class SupabaseConfigError extends Error {
+  status = 503;
+  constructor(message: string) {
+    super(message);
+    this.name = 'SupabaseConfigError';
+  }
+}
+
 let adminClient: SupabaseClient | null = null;
+let bucketVerified = false;
 
 function isValidHttpUrl(value: string): boolean {
   try {
@@ -25,7 +35,8 @@ export function getSupabaseConfigStatus() {
     hasUrl,
     hasPublishableKey,
     hasSecretKey,
-    mode: hasUrl && hasSecretKey ? 'supabase-sync' : 'local-sqlite',
+    bucket: SUPABASE_STORAGE_BUCKET,
+    mode: 'supabase',
   };
 }
 
@@ -45,6 +56,42 @@ export function getSupabaseAdmin(): SupabaseClient | null {
   return adminClient;
 }
 
+export function requireSupabase(): SupabaseClient {
+  const status = getSupabaseConfigStatus();
+  if (!status.hasUrl) {
+    throw new SupabaseConfigError(
+      'SUPABASE_URL is missing. Add https://<your-project-ref>.supabase.co to your environment variables.'
+    );
+  }
+  if (!status.hasSecretKey) {
+    throw new SupabaseConfigError(
+      'SUPABASE_SECRET_KEY is missing. Add your Supabase secret/service-role key to your environment variables.'
+    );
+  }
+  const client = getSupabaseAdmin();
+  if (!client) {
+    throw new SupabaseConfigError('Unable to initialize Supabase client.');
+  }
+  return client;
+}
+
+export async function ensureStorageBucket(): Promise<void> {
+  if (bucketVerified) return;
+  const client = requireSupabase();
+  const { data, error } = await client.storage.getBucket(SUPABASE_STORAGE_BUCKET);
+  if (data && !error) {
+    bucketVerified = true;
+    return;
+  }
+  const { error: createErr } = await client.storage.createBucket(SUPABASE_STORAGE_BUCKET, {
+    public: false,
+  });
+  if (createErr && !/already exists/i.test(createErr.message)) {
+    throw new Error(`Could not prepare Supabase Storage bucket "${SUPABASE_STORAGE_BUCKET}": ${createErr.message}`);
+  }
+  bucketVerified = true;
+}
+
 export async function verifySupabaseConnection(): Promise<{
   ok: boolean;
   message: string;
@@ -54,98 +101,29 @@ export async function verifySupabaseConnection(): Promise<{
     return {
       ok: false,
       message:
-        'Missing SUPABASE_URL in server .env. Keys are stored safely server-side; add your https://<project-ref>.supabase.co URL to activate live sync.',
+        'Missing SUPABASE_URL. Set SUPABASE_URL=https://<project-ref>.supabase.co in Render Environment (or local .env).',
     };
   }
   if (!status.hasSecretKey) {
     return {
       ok: false,
-      message: 'Missing SUPABASE_SECRET_KEY in server .env.',
+      message: 'Missing SUPABASE_SECRET_KEY in environment variables.',
     };
   }
-  const client = getSupabaseAdmin();
-  if (!client) {
-    return { ok: false, message: 'Unable to initialize Supabase client.' };
-  }
   try {
-    const { error } = await client.from('projects').select('id', { head: true, count: 'exact' });
+    const client = requireSupabase();
+    const { error } = await client.from('site_settings').select('id', { head: true, count: 'exact' });
     if (error) {
       return {
         ok: false,
-        message: `Supabase reachable, but schema query returned: ${error.message}. Run supabase/schema.sql in your Supabase SQL Editor.`,
+        message: `Supabase reachable, but schema query failed: ${error.message}. Run supabase/schema.sql in your Supabase SQL Editor.`,
       };
     }
-    return { ok: true, message: 'Connected to Supabase successfully.' };
+    return { ok: true, message: 'Connected to Supabase PostgreSQL & Storage.' };
   } catch (err) {
     return {
       ok: false,
       message: err instanceof Error ? err.message : 'Failed to reach Supabase.',
     };
-  }
-}
-
-export async function syncProjectToSupabase(project: {
-  id: string;
-  title: string;
-  description: string;
-  techStack: string[];
-  githubUrl: string;
-  liveUrl: string;
-  status: string;
-  sortOrder: number;
-  isPublished: boolean;
-}) {
-  const client = getSupabaseAdmin();
-  if (!client) return;
-  try {
-    await client.from('projects').upsert({
-      id: project.id,
-      title: project.title,
-      description: project.description,
-      tech_stack: project.techStack,
-      github_url: project.githubUrl,
-      live_url: project.liveUrl,
-      status: project.status,
-      sort_order: project.sortOrder,
-      is_published: project.isPublished,
-      updated_at: new Date().toISOString(),
-    });
-  } catch (err) {
-    console.warn('Supabase project sync failed (local SQLite remains source of truth):', err);
-  }
-}
-
-export async function deleteProjectFromSupabase(id: string) {
-  const client = getSupabaseAdmin();
-  if (!client) return;
-  try {
-    await client.from('projects').delete().eq('id', id);
-  } catch (err) {
-    console.warn('Supabase project delete sync failed:', err);
-  }
-}
-
-export async function syncMessageToSupabase(msg: {
-  id: string;
-  name: string;
-  email: string;
-  subject: string;
-  message: string;
-  createdAt: string;
-}) {
-  const client = getSupabaseAdmin();
-  if (!client) return;
-  try {
-    await client.from('contact_messages').insert({
-      id: msg.id,
-      name: msg.name,
-      email: msg.email,
-      subject: msg.subject,
-      message: msg.message,
-      is_read: false,
-      created_at: msg.createdAt,
-    });
-  } catch (err) {
-    console.warn('Supabase message sync failed:', err);
   }
 }

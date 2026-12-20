@@ -1,9 +1,8 @@
 import crypto from 'node:crypto';
-import fs from 'node:fs';
 import path from 'node:path';
 import multer from 'multer';
-import { MAX_IMAGE_BYTES, MAX_PDF_BYTES, UPLOADS_DIR } from './config.js';
-import { db } from './db.js';
+import { MAX_IMAGE_BYTES, MAX_PDF_BYTES, SUPABASE_STORAGE_BUCKET } from './config.js';
+import { ensureStorageBucket, requireSupabase } from './supabase.js';
 
 export type FileKind = 'portrait' | 'project_image' | 'certificate_image' | 'certificate_pdf';
 
@@ -67,7 +66,7 @@ export const certificateUpload = multer({
   limits: { fileSize: MAX_PDF_BYTES, files: 1 },
 });
 
-export function saveVerifiedFile(params: {
+export async function saveVerifiedFile(params: {
   buffer: Buffer;
   originalName: string;
   allowPdf: boolean;
@@ -75,7 +74,11 @@ export function saveVerifiedFile(params: {
 }) {
   const detected = detectVerifiedFileType(params.buffer);
   if (!detected) {
-    throw new Error('Unsupported file format. Only PNG, JPG, WebP' + (params.allowPdf ? ', or PDF' : '') + ' files are allowed.');
+    throw new Error(
+      'Unsupported file format. Only PNG, JPG, WebP' +
+        (params.allowPdf ? ', or PDF' : '') +
+        ' files are allowed.'
+    );
   }
   if (detected.kind === 'pdf' && !params.allowPdf) {
     throw new Error('Only PNG, JPG, or WebP images are permitted here.');
@@ -87,20 +90,40 @@ export function saveVerifiedFile(params: {
     throw new Error('PDF exceeds the 10 MB size limit.');
   }
 
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  const sb = requireSupabase();
+  await ensureStorageBucket();
 
   const id = crypto.randomUUID();
   const storedName = `${id}${detected.extension}`;
-  const fullPath = path.join(UPLOADS_DIR, storedName);
-  fs.writeFileSync(fullPath, params.buffer, { mode: 0o600 });
-
   const safeName = sanitizeOriginalName(params.originalName);
   const kind: FileKind = detected.kind === 'pdf' ? 'certificate_pdf' : params.fileKindForImage;
 
-  db.prepare(
-    `INSERT INTO files (id, stored_name, original_name, mime_type, byte_size, kind, created_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`
-  ).run(id, storedName, safeName, detected.mimeType, params.buffer.length, kind, new Date().toISOString());
+  const { error: uploadErr } = await sb.storage
+    .from(SUPABASE_STORAGE_BUCKET)
+    .upload(storedName, params.buffer, {
+      contentType: detected.mimeType,
+      upsert: false,
+    });
+
+  if (uploadErr) {
+    throw new Error(`Supabase Storage upload failed: ${uploadErr.message}`);
+  }
+
+  const { error: dbErr } = await sb.from('files').insert({
+    id,
+    stored_name: storedName,
+    original_name: safeName,
+    mime_type: detected.mimeType,
+    byte_size: params.buffer.length,
+    kind,
+    created_at: new Date().toISOString(),
+  });
+
+  if (dbErr) {
+    // Roll back orphaned storage object
+    await sb.storage.from(SUPABASE_STORAGE_BUCKET).remove([storedName]);
+    throw new Error(`Failed to record file metadata in Supabase: ${dbErr.message}`);
+  }
 
   return {
     id,
@@ -112,24 +135,43 @@ export function saveVerifiedFile(params: {
   };
 }
 
-export function deleteStoredFileIfUnused(fileId: string | null | undefined) {
-  if (!fileId) return;
-  const inSettings = db.prepare(`SELECT 1 FROM site_settings WHERE portrait_file_id = ?`).get(fileId);
-  const inProjects = db.prepare(`SELECT 1 FROM projects WHERE image_file_id = ?`).get(fileId);
-  const inAchievements = db.prepare(`SELECT 1 FROM achievements WHERE certificate_file_id = ?`).get(fileId);
-  if (inSettings || inProjects || inAchievements) return;
+export async function downloadStoredFileBuffer(storedName: string): Promise<Buffer> {
+  const sb = requireSupabase();
+  const safeStored = path.basename(storedName);
+  const { data, error } = await sb.storage
+    .from(SUPABASE_STORAGE_BUCKET)
+    .download(safeStored);
 
-  const row = db.prepare(`SELECT stored_name FROM files WHERE id = ?`).get(fileId) as
-    | { stored_name: string }
-    | undefined;
-  if (!row) return;
-
-  const safeStored = path.basename(row.stored_name);
-  const fullPath = path.join(UPLOADS_DIR, safeStored);
-  try {
-    if (fs.existsSync(fullPath)) fs.unlinkSync(fullPath);
-  } catch {
-    // Non-fatal cleanup error
+  if (error || !data) {
+    throw new Error(error?.message || 'Stored file missing in Supabase Storage.');
   }
-  db.prepare(`DELETE FROM files WHERE id = ?`).run(fileId);
+  const arrayBuf = await data.arrayBuffer();
+  return Buffer.from(arrayBuf);
+}
+
+export async function deleteStoredFileIfUnused(fileId: string | null | undefined): Promise<void> {
+  if (!fileId) return;
+  const sb = requireSupabase();
+
+  const [settingsRef, projectsRef, achRef] = await Promise.all([
+    sb.from('site_settings').select('id').eq('portrait_file_id', fileId).maybeSingle(),
+    sb.from('projects').select('id').eq('image_file_id', fileId).limit(1),
+    sb.from('achievements').select('id').eq('certificate_file_id', fileId).limit(1),
+  ]);
+
+  if (settingsRef.data || (projectsRef.data?.length ?? 0) > 0 || (achRef.data?.length ?? 0) > 0) {
+    return;
+  }
+
+  const { data: fileRow } = await sb
+    .from('files')
+    .select('stored_name')
+    .eq('id', fileId)
+    .maybeSingle();
+
+  if (!fileRow) return;
+
+  const safeStored = path.basename(fileRow.stored_name);
+  await sb.storage.from(SUPABASE_STORAGE_BUCKET).remove([safeStored]);
+  await sb.from('files').delete().eq('id', fileId);
 }

@@ -36,8 +36,6 @@ export const PORT = Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort :
 export const TRUST_PROXY = process.env.TRUST_PROXY === 'true';
 
 export const DATA_DIR = path.resolve(process.env.DATA_DIR ?? path.join(ROOT_DIR, 'server', 'data'));
-export const UPLOADS_DIR = path.resolve(process.env.UPLOADS_DIR ?? path.join(ROOT_DIR, 'server', 'uploads'));
-export const DB_PATH = path.join(DATA_DIR, 'portfolio.db');
 export const SETUP_TOKEN_FILE = path.join(DATA_DIR, '.setup-token');
 export const DIST_DIR = path.join(ROOT_DIR, 'dist');
 
@@ -58,9 +56,9 @@ const defaultOrigins = [
 ];
 
 export const ALLOWED_ORIGINS = new Set(
-  (process.env.ALLOWED_ORIGINS
+  process.env.ALLOWED_ORIGINS
     ? process.env.ALLOWED_ORIGINS.split(',').map((s) => s.trim()).filter(Boolean)
-    : defaultOrigins)
+    : defaultOrigins
 );
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
@@ -73,4 +71,4 @@ export const ENV_SETUP_TOKEN = process.env.ADMIN_SETUP_TOKEN?.trim() || '';
 export const SUPABASE_URL = process.env.SUPABASE_URL?.trim() || '';
 export const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY?.trim() || '';
 export const SUPABASE_SECRET_KEY = process.env.SUPABASE_SECRET_KEY?.trim() || '';
-
+export const SUPABASE_STORAGE_BUCKET = process.env.SUPABASE_STORAGE_BUCKET?.trim() || 'portfolio-media';

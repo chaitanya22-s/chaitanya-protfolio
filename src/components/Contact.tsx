@@ -34,7 +34,7 @@ export function Contact({ profile }: { profile: ProfileData }) {
   const whatsappUrl =
     waDigits.length >= 10
       ? `https://wa.me/${waDigits}?text=${encodeURIComponent(
-          'Hello Lakshmi Ramana Sai Chaitanya, I visited your portfolio and would like to connect.'
+          `Hello${profile.ownerName ? ` ${profile.ownerName}` : ''}, I visited your portfolio and would like to connect.`
         )}`
       : null;
 
@@ -150,99 +150,109 @@ export function Contact({ profile }: { profile: ProfileData }) {
 
               <div className="space-y-4 pt-2">
                 {/* Email */}
-                <div className="luxury-card flex items-center justify-between gap-4 p-5">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
-                      <Mail className="h-4 w-4 stroke-[1.6]" />
+                {profile.contactEmail && (
+                  <div className="luxury-card flex items-center justify-between gap-4 p-5">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
+                        <Mail className="h-4 w-4 stroke-[1.6]" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
+                          Email
+                        </p>
+                        <a
+                          href={`mailto:${profile.contactEmail}`}
+                          className="block truncate text-sm text-[#F5F0E8] transition-colors hover:text-[#C9A45C]"
+                        >
+                          {profile.contactEmail}
+                        </a>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
-                        Email
-                      </p>
-                      <a
-                        href={`mailto:${profile.contactEmail}`}
-                        className="block truncate text-sm text-[#F5F0E8] transition-colors hover:text-[#C9A45C]"
-                      >
-                        {profile.contactEmail}
-                      </a>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyValue(profile.contactEmail, 'email')}
+                      aria-label="Copy email address"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#F5F0E8]/10 text-[#929292] transition-colors hover:border-[#C9A45C] hover:text-[#E8D9B5]"
+                    >
+                      {copied === 'email' ? (
+                        <Check className="h-3.5 w-3.5 text-[#C9A45C]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => copyValue(profile.contactEmail, 'email')}
-                    aria-label="Copy email address"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#F5F0E8]/10 text-[#929292] transition-colors hover:border-[#C9A45C] hover:text-[#E8D9B5]"
-                  >
-                    {copied === 'email' ? (
-                      <Check className="h-3.5 w-3.5 text-[#C9A45C]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                )}
 
                 {/* Phone */}
-                <div className="luxury-card flex items-center justify-between gap-4 p-5">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
-                      <Phone className="h-4 w-4 stroke-[1.6]" />
+                {profile.contactPhone && (
+                  <div className="luxury-card flex items-center justify-between gap-4 p-5">
+                    <div className="flex items-center gap-4 min-w-0">
+                      <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
+                        <Phone className="h-4 w-4 stroke-[1.6]" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
+                          Phone
+                        </p>
+                        <a
+                          href={`tel:${profile.contactPhone}`}
+                          className="block text-sm text-[#F5F0E8] transition-colors hover:text-[#C9A45C]"
+                        >
+                          {profile.contactPhone}
+                        </a>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
-                        Phone
-                      </p>
-                      <a
-                        href={`tel:${profile.contactPhone}`}
-                        className="block text-sm text-[#F5F0E8] transition-colors hover:text-[#C9A45C]"
-                      >
-                        {profile.contactPhone}
-                      </a>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => copyValue(profile.contactPhone, 'phone')}
+                      aria-label="Copy phone number"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#F5F0E8]/10 text-[#929292] transition-colors hover:border-[#C9A45C] hover:text-[#E8D9B5]"
+                    >
+                      {copied === 'phone' ? (
+                        <Check className="h-3.5 w-3.5 text-[#C9A45C]" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => copyValue(profile.contactPhone, 'phone')}
-                    aria-label="Copy phone number"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center border border-[#F5F0E8]/10 text-[#929292] transition-colors hover:border-[#C9A45C] hover:text-[#E8D9B5]"
-                  >
-                    {copied === 'phone' ? (
-                      <Check className="h-3.5 w-3.5 text-[#C9A45C]" />
-                    ) : (
-                      <Copy className="h-3.5 w-3.5" />
-                    )}
-                  </button>
-                </div>
+                )}
 
                 {/* Location */}
-                <div className="luxury-card flex items-center gap-4 p-5">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
-                    <MapPin className="h-4 w-4 stroke-[1.6]" />
+                {profile.locationFull && (
+                  <div className="luxury-card flex items-center gap-4 p-5">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#C9A45C]/30 text-[#C9A45C]">
+                      <MapPin className="h-4 w-4 stroke-[1.6]" />
+                    </div>
+                    <div>
+                      <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
+                        Location
+                      </p>
+                      <p className="text-sm text-[#F5F0E8]">{profile.locationFull}</p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="font-mono text-[9px] uppercase tracking-[0.26em] text-[#929292]">
-                      Location
-                    </p>
-                    <p className="text-sm text-[#F5F0E8]">{profile.locationFull}</p>
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Action buttons + optional configured social links */}
               <div className="flex flex-wrap gap-3 pt-2">
-                <a
-                  href={`mailto:${profile.contactEmail}`}
-                  className="inline-flex items-center gap-2 bg-[#C9A45C] px-5 py-3 text-[10px] font-medium uppercase tracking-[0.24em] text-[#090909] transition-colors hover:bg-[#E8D9B5]"
-                >
-                  <Mail className="h-3.5 w-3.5" />
-                  Email Me
-                </a>
-                <a
-                  href={`tel:${profile.contactPhone}`}
-                  className="inline-flex items-center gap-2 border border-[#C9A45C]/45 px-5 py-3 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E8D9B5] transition-colors hover:border-[#C9A45C] hover:bg-[#C9A45C]/10"
-                >
-                  <Phone className="h-3.5 w-3.5" />
-                  Call
-                </a>
+                {profile.contactEmail && (
+                  <a
+                    href={`mailto:${profile.contactEmail}`}
+                    className="inline-flex items-center gap-2 bg-[#C9A45C] px-5 py-3 text-[10px] font-medium uppercase tracking-[0.24em] text-[#090909] transition-colors hover:bg-[#E8D9B5]"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    Email Me
+                  </a>
+                )}
+                {profile.contactPhone && (
+                  <a
+                    href={`tel:${profile.contactPhone}`}
+                    className="inline-flex items-center gap-2 border border-[#C9A45C]/45 px-5 py-3 text-[10px] font-medium uppercase tracking-[0.24em] text-[#E8D9B5] transition-colors hover:border-[#C9A45C] hover:bg-[#C9A45C]/10"
+                  >
+                    <Phone className="h-3.5 w-3.5" />
+                    Call
+                  </a>
+                )}
                 {whatsappUrl && (
                   <a
                     href={whatsappUrl}

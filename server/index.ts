@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { publicRouter } from './routes/public.js';
 import { blockPrototypePollution } from './security.js';
+import { SupabaseConfigError } from './supabase.js';
 
 const app = express();
 
@@ -17,7 +18,6 @@ if (TRUST_PROXY) {
   app.set('trust proxy', 1);
 }
 
-// Security headers (CSP allows Google Fonts and same-origin PDF preview iframes)
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'same-origin' },
@@ -41,7 +41,6 @@ app.use(
   })
 );
 
-// Additional browser capability restrictions
 app.use((_req, res, next) => {
   res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   next();
@@ -52,22 +51,18 @@ app.use(express.json({ limit: '256kb' }));
 app.use(cookieParser());
 app.use(blockPrototypePollution);
 
-// Health check
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok', time: new Date().toISOString() });
+  res.json({ status: 'ok', storage: 'supabase', time: new Date().toISOString() });
 });
 
-// Mount API routes
 app.use('/api/auth', authRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api', publicRouter);
 
-// API 404 handler
 app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found.' });
 });
 
-// Serve built SPA in production
 if (fs.existsSync(DIST_DIR)) {
   app.use(
     express.static(DIST_DIR, {
@@ -84,7 +79,6 @@ if (fs.existsSync(DIST_DIR)) {
   });
 }
 
-// Centralized error handler (handles multer limits without leaking stack traces)
 app.use(
   (
     err: unknown,
@@ -92,6 +86,10 @@ app.use(
     res: express.Response,
     _next: express.NextFunction
   ) => {
+    if (err instanceof SupabaseConfigError) {
+      res.status(503).json({ error: err.message });
+      return;
+    }
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         res.status(413).json({ error: 'Uploaded file exceeds the allowed size limit.' });
@@ -105,9 +103,13 @@ app.use(
   }
 );
 
-purgeExpiredAuthRecords();
-initializeSetupToken();
+async function start() {
+  await purgeExpiredAuthRecords();
+  await initializeSetupToken();
 
-app.listen(PORT, () => {
-  console.log(`Royal Midnight Portfolio API running at http://localhost:${PORT}`);
-});
+  app.listen(PORT, () => {
+    console.log(`Royal Midnight Portfolio API (Supabase-backed) running at http://localhost:${PORT}`);
+  });
+}
+
+void start();

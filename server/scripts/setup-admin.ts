@@ -2,16 +2,18 @@ import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
 import { consumeSetupToken, hasOwnerAccount, hashPassword } from '../auth.js';
-import { db } from '../db.js';
+import { requireSupabase } from '../supabase.js';
 
 async function main() {
   const rl = readline.createInterface({ input, output });
   try {
-    const exists = hasOwnerAccount();
-    console.log('\n=== Portfolio Owner Account Setup ===');
+    const sb = requireSupabase();
+    const exists = await hasOwnerAccount();
+
+    console.log('\n=== Supabase Portfolio Owner Account Setup ===');
     if (exists) {
       const confirm = (
-        await rl.question('An owner account already exists. Reset its email/password? (yes/no): ')
+        await rl.question('An owner account already exists in Supabase. Reset its email/password? (yes/no): ')
       )
         .trim()
         .toLowerCase();
@@ -22,9 +24,7 @@ async function main() {
     }
 
     const email = (await rl.question('Owner email: ')).trim().toLowerCase();
-    const displayName =
-      (await rl.question('Display name [Lakshmi Ramana Sai Chaitanya]: ')).trim() ||
-      'Lakshmi Ramana Sai Chaitanya';
+    const displayName = (await rl.question('Display name: ')).trim() || 'Portfolio Owner';
     const password = await rl.question('New password (min 10 chars, letters + numbers): ');
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -42,17 +42,31 @@ async function main() {
     const passwordHash = hashPassword(password);
 
     if (exists) {
-      db.prepare(`DELETE FROM sessions`).run();
-      db.prepare(`DELETE FROM owners`).run();
+      await sb.from('sessions').delete().neq('id', '');
+      await sb.from('owners').delete().neq('id', '00000000-0000-0000-0000-000000000000');
     }
 
-    db.prepare(
-      `INSERT INTO owners (id, email, password_hash, display_name, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(crypto.randomUUID(), email, passwordHash, displayName, now, now);
+    const { error } = await sb.from('owners').insert({
+      id: crypto.randomUUID(),
+      email,
+      password_hash: passwordHash,
+      display_name: displayName,
+      totp_enabled: false,
+      recovery_codes_json: [],
+      failed_login_count: 0,
+      locked_until: null,
+      created_at: now,
+      updated_at: now,
+    });
+
+    if (error) {
+      console.error('Failed to save owner account in Supabase:', error.message);
+      process.exitCode = 1;
+      return;
+    }
 
     consumeSetupToken();
-    console.log('\nOwner account saved securely. You can now sign in at /admin.\n');
+    console.log('\nOwner account saved securely in Supabase. You can now sign in at /admin.\n');
   } finally {
     rl.close();
   }

@@ -14,7 +14,7 @@ interface AdminAuthProps {
 export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
   const [mode, setMode] = useState<AuthMode>(hasOwner ? 'login' : 'setup');
   const [setupToken, setSetupToken] = useState('');
-  const [displayName, setDisplayName] = useState('Lakshmi Ramana Sai Chaitanya');
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
@@ -135,9 +135,10 @@ export function AdminAuth({ hasOwner, onAuthenticated }: AdminAuthProps) {
 
           {mode === 'setup' && (
             <div className="mb-6 border border-[#C9A45C]/25 bg-[#C9A45C]/5 p-4 text-xs leading-relaxed text-[#E8D9B5]/90">
-              No owner account exists yet. Enter the one-time setup token displayed in the server
-              terminal (or saved at <code className="font-mono text-[#C9A45C]">server/data/.setup-token</code>)
-              to register your private account. Once created, setup locks permanently.
+              No owner account exists in Supabase yet. Enter the one-time setup token from your
+              server logs or your <code className="font-mono text-[#C9A45C]">ADMIN_SETUP_TOKEN</code>{' '}
+              environment variable to register your private account. Once created, setup locks
+              permanently.
             </div>
           )}
 

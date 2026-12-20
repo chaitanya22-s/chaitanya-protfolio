@@ -109,7 +109,7 @@ export function ContactTab({ profile, onUpdated, notify }: ContactTabProps) {
               WhatsApp Number (country code + digits, leave blank to hide)
             </label>
             <input
-              placeholder="919440666983"
+              placeholder="919876543210"
               value={whatsappNumber}
               onChange={(e) => setWhatsappNumber(e.target.value)}
               className="luxury-input"

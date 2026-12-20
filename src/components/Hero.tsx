@@ -152,14 +152,18 @@ export function Hero({ profile }: HeroProps) {
             Introducing
           </p>
           <h1 className="max-w-4xl font-serif text-[clamp(2rem,4.6vw,4.1rem)] font-medium leading-[1.06] tracking-[0.08em] text-[#F5F0E8] drop-shadow-[0_4px_24px_rgba(9,9,9,0.95)]">
-            {profile.ownerName}
+            {profile.ownerName || 'Configure Profile in /admin'}
           </h1>
-          <p className="mt-4 max-w-2xl text-xs font-light tracking-[0.08em] text-[#E8D9B5]/85 sm:text-sm">
-            {profile.supportingText}
-          </p>
-          <p className="mt-3 font-serif text-lg italic tracking-[0.04em] text-[#C9A45C] sm:text-xl">
-            &ldquo;{profile.tagline}&rdquo;
-          </p>
+          {profile.supportingText && (
+            <p className="mt-4 max-w-2xl text-xs font-light tracking-[0.08em] text-[#E8D9B5]/85 sm:text-sm">
+              {profile.supportingText}
+            </p>
+          )}
+          {profile.tagline && (
+            <p className="mt-3 font-serif text-lg italic tracking-[0.04em] text-[#C9A45C] sm:text-xl">
+              &ldquo;{profile.tagline}&rdquo;
+            </p>
+          )}
         </motion.div>
       </div>
 
@@ -171,8 +175,12 @@ export function Hero({ profile }: HeroProps) {
         className="relative z-20 mx-auto flex w-full max-w-[1440px] items-end justify-between pt-4"
       >
         <div className="flex items-center gap-3 text-[11px] tracking-[0.14em] text-[#929292]">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#C9A45C]/80" />
-          <span>{profile.locationShort}</span>
+          {profile.locationShort && (
+            <>
+              <span className="h-1.5 w-1.5 rounded-full bg-[#C9A45C]/80" />
+              <span>{profile.locationShort}</span>
+            </>
+          )}
         </div>
 
         <a
